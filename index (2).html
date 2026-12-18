@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Matamis Watch – Sugar & Diet Tracker for Moms</title>
+<meta name="claude:search" content="A mobile-first tracker for pregnant women with high blood sugar (gestational diabetes), made for the Philippines. Log glucose in mg/dL, track carbs from Filipino foods like rice, pandesal and kamote, and see daily trends. Similar to a diabetes diary or GDM log.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f1ea;--card:#fffdf9;--ink:#2b2a28;--mute:#6f6a62;--line:#e4dccf;--ok:#2f7d5b;--okbg:#dff0e6;--warn:#b7791f;--warnbg:#fbeccd;--bad:#b3392f;--badbg:#f8dcd8;--acc:#1f5f5b;--accink:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1b1a18;--card:#25231f;--ink:#f0ebe2;--mute:#a49d90;--line:#3a362f;--ok:#7fd1a6;--okbg:#1f3a2c;--warn:#e9b45b;--warnbg:#3d3118;--bad:#f0877d;--badbg:#411f1b;--acc:#5fb8b1;--accink:#10201f}}
+:root[data-theme="dark"]{--bg:#1b1a18;--card:#25231f;--ink:#f0ebe2;--mute:#a49d90;--line:#3a362f;--ok:#7fd1a6;--okbg:#1f3a2c;--warn:#e9b45b;--warnbg:#3d3118;--bad:#f0877d;--badbg:#411f1b;--acc:#5fb8b1;--accink:#10201f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Source Serif 4",Georgia,"Times New Roman",serif}
+h1,h2,h3,button,input,select,label,.tab{font-family:"Nunito Sans","Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px 16px 96px}
+h1{font-size:1.5rem;margin:0}.sub{color:var(--mute);font-size:.9rem;margin:2px 0 14px}
+h2{font-size:1.1rem;margin:0 0 10px}h3{font-size:.95rem;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+label{font-size:.85rem;color:var(--mute);display:block;margin-bottom:3px}
+input,select{width:100%;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:1rem}
+button{cursor:pointer;border:0;border-radius:10px;padding:10px 14px;font-size:.95rem;font-weight:700;background:var(--acc);color:var(--accink)}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+button.x{background:transparent;color:var(--mute);padding:4px 8px;font-weight:400}
+button:focus-visible,input:focus-visible,select:focus-visible,.tab:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:.78rem;font-weight:700;font-family:"Nunito Sans",sans-serif}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid var(--line)}
+.item:first-of-type{border-top:0}.big{font-size:1.8rem;font-weight:800;font-family:"Nunito Sans",sans-serif;line-height:1.1}
+.meter{height:14px;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0 4px}.meter i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.mute{color:var(--mute);font-size:.85rem}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tab{flex:1;max-width:140px;padding:12px 4px;text-align:center;background:none;color:var(--mute);border-radius:0;font-size:.85rem}
+.tab[aria-selected="true"]{color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}
+.alert{border-left:4px solid var(--bad);background:var(--badbg);padding:10px 12px;border-radius:8px;font-size:.92rem;margin-bottom:12px}
+.scroll{overflow-x:auto}ul{padding-left:20px;margin:6px 0}li{margin:4px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.chips button{padding:6px 10px;font-weight:600;font-size:.85rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Matamis Watch</h1>
+  <p class="sub">Daily sugar and food log for moms with high blood sugar in pregnancy</p>
+  <div id="view"></div>
+</main>
+<nav role="tablist" id="nav"></nav>
+
+<script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script>
+// Approximate carbs (g) per common serving. Always confirm with your dietitian.
+var FOODS=[
+["Rice (white), 1 cup",45,"high","Try ½ cup plus more vegetables"],
+["Rice (brown), 1 cup",45,"med","Raises sugar more slowly"],
+["Pandesal, 1 piece",15,"med","Pair with an egg or fish"],
+["Bread (wheat), 1 slice",13,"med",""],
+["Lugaw (rice porridge), 1 cup",25,"high","Add egg and vegetables"],
+["Champorado, 1 cup",45,"high","Skip the extra sugar"],
+["Kamote (boiled sweet potato), 1 medium",25,"med","Better choice than white rice"],
+["Saging na saba, 1 piece",25,"med",""],
+["Banana (lakatan), 1 piece",20,"med",""],
+["Mango (ripe), 1 cup",25,"high","Limit to one slice"],
+["Papaya, 1 cup",14,"low","A safer fruit choice"],
+["Watermelon, 1 cup",11,"med",""],
+["Corn (boiled), 1 ear",25,"med",""],
+["Pancit canton, 1 cup",40,"high","Split the serving"],
+["Puto, 1 piece",12,"high",""],
+["Bibingka, 1 piece",35,"high",""],
+["Suman, 1 piece",30,"high",""],
+["Turon, 1 piece",30,"high",""],
+["Halo-halo, 1 glass",60,"high","Avoid, or share among 3"],
+["Taho, 1 cup",25,"high","Ask for less arnibal (syrup)"],
+["Soft drink, 1 can (330ml)",35,"high","Swap for water"],
+["Plain crackers, 1 pack (about 25 g)",17,"high","Pair with peanut butter or cheese"],
+["Cream sandwich biscuit, 2 pieces",15,"high",""],
+["Sweet cookies, 2 pieces",14,"high",""],
+["Potato chips, small pack (25 g)",14,"med",""],
+["Chocolate bar, small (30 g)",17,"med",""],
+["Instant noodles, 1 pack",40,"high","Add egg and vegetables"],
+["3-in-1 coffee, 1 sachet",17,"high","Try unsweetened coffee"],
+["Peanuts, small handful (30 g)",5,"low","Good snack"],
+["Plain yogurt, 1 cup",12,"low",""],
+["Buko juice (no sugar), 1 cup",9,"low",""],
+["Milk (fresh), 1 glass",12,"low",""],
+["Adobo (chicken/pork), 1 serving",3,"low","Go easy on the sauce over rice"],
+["Sinigang, 1 bowl",8,"low","Good vegetables"],
+["Tinola, 1 bowl",6,"low","High in protein"],
+["Egg (boiled), 1 piece",1,"low","A good breakfast"],
+["Tuyo / daing (dried fish), 1 piece",0,"low",""],
+["Ampalaya / kangkong / malunggay, 1 cup",4,"low","Eat plenty"]
+];
+var CELLS=[["fasting","Fasting (on waking)"],["after1","1 hour after eating"],["after2","2 hours after eating"],["bedtime","Bedtime"]];
+var MEALS=["Breakfast","Morning snack","Lunch","Afternoon snack","Dinner","Night snack"];
+var S={glu:[],meals:[],goal:180,tab:"today",profile:null,fl:92,wh:[]};
+function load(){try{var r=localStorage.getItem("matamis");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}}
+function save(){try{localStorage.setItem("matamis",JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function judge(type,v){
+  var limit={fasting:S.fl,after1:140,after2:120,bedtime:120}[type];
+  if(v<70)return["bad","Low (hypoglycemia)"];
+  if(v<=limit)return["ok","On target"];
+  if(v<=limit+20)return["warn","Slightly high"];
+  return["bad","High"];
+}
+function fmtT(t){return new Date(t).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"})}
+function todayMeals(){return S.meals.filter(function(m){return m.date===today()})}
+function todayGlu(){return S.glu.filter(function(g){return g.date===today()})}
+function labelOf(t){return CELLS.filter(function(c){return c[0]===t})[0][1]}
+
+function render(){
+  var tabs=[["today","Today"],["glu","Sugar"],["food","Food"],["learn","Guide"],["me","Profile"]];
+  $("nav").innerHTML=tabs.map(function(t){return '<button class="tab" role="tab" aria-selected="'+(S.tab===t[0])+'" data-t="'+t[0]+'">'+t[1]+'</button>'}).join("");
+  document.querySelectorAll(".tab").forEach(function(b){b.onclick=function(){S.tab=b.dataset.t;save();render();window.scrollTo(0,0)}});
+  if(!S.profile){vMe();return}
+  ({today:vToday,glu:vGlu,food:vFood,learn:vLearn,me:vMe})[S.tab]();
+}
+
+function vToday(){
+  var g=todayGlu(),m=todayMeals(),carbs=m.reduce(function(a,x){return a+x.carbs},0);
+  var pct=Math.min(100,Math.round(carbs/S.goal*100));
+  var bad=g.filter(function(x){return judge(x.type,x.v)[0]!=="ok"});
+  var h='';
+  var danger=g.filter(function(x){return x.v<70||x.v>=200})[0];
+  if(danger)h+='<div class="alert" role="alert"><b>Call your OB or go to the hospital.</b> You logged a reading of '+danger.v+' mg/dL today. If you feel dizzy, shaky, extremely thirsty, or are vomiting, don’t wait.</div>';
+  h+=limitCard();h+=gapCard(m);h+='<div class="card"><h2>Carbs today</h2><div class="big">'+carbs+' g <span class="mute">/ '+S.goal+' g</span></div><div class="meter" aria-hidden="true"><i style="width:'+pct+'%;background:'+(carbs>S.goal?'var(--bad)':pct>85?'var(--warn)':'var(--ok)')+'"></i></div><div class="mute">'+(carbs>S.goal?'Over your target. Choose vegetables and protein at your next meal.':'Remaining: '+(S.goal-carbs)+' g. Spread it over 3 meals and 2–3 snacks.')+'</div></div>';
+  h+='<div class="card"><h2>Sugar readings today</h2>';
+  if(!g.length)h+='<p class="mute">None yet. Go to the Sugar tab to log your first reading.</p>';
+  g.forEach(function(x){var j=judge(x.type,x.v);h+='<div class="item"><div><b>'+x.v+' mg/dL</b><div class="mute">'+labelOf(x.type)+' · '+fmtT(x.t)+'</div></div><span class="pill '+j[0]+'">'+j[1]+'</span></div>'});
+  h+='</div>';
+  h+='<div class="card"><h2>Eaten today</h2>';
+  if(!m.length)h+='<p class="mute">Nothing yet. Log your food in the Food tab.</p>';
+  m.forEach(function(x){h+='<div class="item"><div>'+esc(x.name)+'<div class="mute">'+x.meal+'</div></div><b>'+x.carbs+' g</b></div>'});
+  h+='</div>';
+  if(g.length&&bad.length>=2)h+='<div class="card"><b>Heads up:</b> '+bad.length+' readings are off target today. Show this log to your OB or diabetes educator at your next check-up.</div>';
+  $("view").innerHTML=h;
+}
+
+function vGlu(){
+  var h='<div class="card"><h2>Log a sugar reading</h2><div class="row"><div class="grow"><label for="gv">Reading (mg/dL)</label><input id="gv" type="number" inputmode="numeric" min="20" max="600"></div><div class="grow"><label for="gt">When</label><select id="gt">'+CELLS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>'}).join("")+'</select></div></div><p id="gerr" class="mute" role="alert"></p><button id="gadd">Save reading</button></div>';
+  h+='<div class="card"><h2>Trend (last 14 days)</h2>'+chart()+'<p class="mute">Green = on target. Fasting at or below '+S.fl+', 1 hour &lt; 140, 2 hours &lt; 120 mg/dL.</p></div>';
+  h+='<div class="card"><h2>History</h2>';
+  var l=S.glu.slice().reverse().slice(0,30);
+  if(!l.length)h+='<p class="mute">No readings yet.</p>';
+  l.forEach(function(x){var j=judge(x.type,x.v);h+='<div class="item"><div><b>'+x.v+'</b> mg/dL <span class="pill '+j[0]+'">'+j[1]+'</span><div class="mute">'+x.date+' · '+labelOf(x.type)+'</div></div><button class="x" data-del="'+x.t+'" aria-label="Delete reading">Delete</button></div>'});
+  h+='</div>';
+  $("view").innerHTML=h;
+  $("gadd").onclick=function(){
+    var v=parseInt($("gv").value,10);
+    if(!(v>=20&&v<=600)){$("gerr").textContent="Enter a number from 20 to 600.";return}
+    S.glu.push({v:v,type:$("gt").value,date:today(),t:Date.now()});save();render();
+  };
+  document.querySelectorAll("[data-del]").forEach(function(b){b.onclick=function(){S.glu=S.glu.filter(function(x){return String(x.t)!==b.dataset.del});save();render()}});
+}
+function chart(){
+  var cut=Date.now()-14*864e5,d=S.glu.filter(function(x){return x.t>=cut});
+  if(d.length<2)return '<p class="mute">Log 2 or more readings to see your trend.</p>';
+  var W=520,H=170,p=28,max=Math.max(160,Math.max.apply(null,d.map(function(x){return x.v}))+10),min=60;
+  var X=function(t){return p+(t-cut)/(Date.now()-cut)*(W-2*p)},Y=function(v){return H-p-(v-min)/(max-min)*(H-2*p)};
+  var s='<div class="scroll"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Sugar readings chart"><rect x="'+p+'" y="'+Y(140)+'" width="'+(W-2*p)+'" height="'+(Y(70)-Y(140))+'" fill="var(--okbg)"/>';
+  [70,100,140,180].forEach(function(v){if(v<max)s+='<text x="2" y="'+(Y(v)+4)+'" font-size="10" fill="var(--mute)">'+v+'</text>'});
+  d.forEach(function(x){var c=judge(x.type,x.v)[0];s+='<circle cx="'+X(x.t)+'" cy="'+Math.max(8,Y(x.v))+'" r="5" fill="var(--'+c+')"/>'});
+  return s+'</svg></div>';
+}
+
+function vFood(){
+  var h='<div class="card"><h2>Log food</h2><div id="scan"></div><label for="fq">Search the list</label><input id="fq" placeholder="e.g. rice, mango, pandesal" autocomplete="off"><div class="row" style="margin-top:8px"><div class="grow"><label for="fm">Meal</label><select id="fm">'+MEALS.map(function(m){return '<option>'+m+'</option>'}).join("")+'</select></div><div class="grow"><label for="fn">Servings</label><input id="fn" type="number" step="0.5" min="0.5" value="1"></div></div><div id="fl"></div>';
+  h+='<h3>Not sure? Type the name</h3><div class="row"><div class="grow"><input id="cn" placeholder="Food name, e.g. Skyflakes ×4" aria-label="Food name"></div><div style="width:100px"><input id="cc" type="number" placeholder="carbs g" inputmode="numeric" aria-label="Carbs in grams"></div></div><div class="row" style="margin-top:8px"><button id="cadd">Add</button></div><p id="cerr" class="mute" role="status">Don’t know the carbs? Check the package label. Foods you type are saved to your list for next time.</p></div>';
+  h+='<div class="card"><h2>Daily carb target</h2><div class="row"><div class="grow"><input id="goal" type="number" value="'+S.goal+'" inputmode="numeric" aria-label="Carb target"></div><button id="gsave" class="ghost">Save</button></div><p class="mute">Pregnant women often need about 175–220 g a day, but your OB or dietitian should set your exact number.</p></div>';
+  $("view").innerHTML=h;
+  function list(){
+    var q=$("fq").value.toLowerCase(),r=FOODS.filter(function(f){return f[0].toLowerCase().indexOf(q)>-1});
+    $("fl").innerHTML='<div style="margin-top:6px">'+r.map(function(f){var i=FOODS.indexOf(f),c={low:"ok",med:"warn",high:"bad"}[f[2]];
+      return '<div class="item"><div>'+esc(f[0])+'<div class="mute">'+f[1]+' g carbs '+(f[2]?'<span class="pill '+c+'">GI '+f[2]+'</span>':'')+(f[3]?' · '+esc(f[3]):'')+'</div></div><button data-f="'+i+'">Add</button></div>'}).join("")+'</div>';
+    document.querySelectorAll("[data-f]").forEach(function(b){b.onclick=function(){
+      var f=FOODS[b.dataset.f],n=parseFloat($("fn").value)||1;
+      S.meals.push({name:f[0]+(n!==1?" ×"+n:""),carbs:Math.round(f[1]*n),meal:$("fm").value,date:today(),t:Date.now()});save();S.tab="today";render();
+    }});
+  }
+  list();$("fq").oninput=list;scanInit();
+  $("cadd").onclick=function(){var c=parseInt($("cc").value,10),n=$("cn").value.trim();if(!n||isNaN(c)){$("cerr").textContent="Type the food name and its carbs (g).";return}var cf=[n,c,"","Saved by you"];S.custom=(S.custom||[]).filter(function(x){return x[0]!==n}).concat([cf]);FOODS=FOODS.filter(function(x){return x[0]!==n}).concat([cf]);S.meals.push({name:n,carbs:c,meal:$("fm").value,date:today(),t:Date.now()});save();S.tab="today";render()};
+  $("gsave").onclick=function(){var g=parseInt($("goal").value,10);if(g>=50&&g<=400){S.goal=g;save();$("gsave").textContent="Saved"}};
+}
+
+function gapCard(m){
+  var hr=new Date().getHours();if(hr<6||hr>=21)return'';
+  var box='<div class="card" role="alert" style="background:var(--warnbg)">';
+  if(!m.length&&hr>=8)return box+'<b>No food logged yet today.</b> Don’t skip breakfast. Eat within about an hour of waking, even a small bite with protein like an egg or tuyo.</div>';
+  if(m.length){var hrs=(Date.now()-Math.max.apply(null,m.map(function(x){return x.t})))/36e5;
+    if(hrs>=4)return box+'<b>It’s been '+Math.floor(hrs)+' hours since your last logged meal.</b> Long gaps can make your sugar swing. Have a small snack with protein.</div>'}
+  return''}
+
+function limitCard(){var p=S.profile;if(!p)return'';var tri=p.months<=3?'1st':p.months<=6?'2nd':'3rd';
+  return '<div class="card"><h2>Your sugar limit</h2><div class="big">'+S.fl+' mg/dL <span class="mute">fasting max</span></div><div class="mute">Month '+p.months+' ('+tri+' trimester) · '+p.weight+' kg. Keep after-meal readings under 140 (1 hour) or 120 (2 hours).</div></div>'}
+
+function vMe(){
+  var p=S.profile||{},first=!S.profile;
+  var h='<div class="card"><h2>'+(first?'Set up your profile':'Your profile')+'</h2>'+(first?'<p class="mute">Tell us about your pregnancy so the app can check your sugar against your limit.</p>':'')+
+  '<label for="pm">Months pregnant</label><select id="pm">'+[1,2,3,4,5,6,7,8,9].map(function(n){return '<option value="'+n+'"'+(p.months===n?' selected':'')+'>Month '+n+'</option>'}).join('')+'</select>'+
+  '<div style="height:10px"></div><label for="pw">Current weight (kg)</label><input id="pw" type="number" step="0.1" inputmode="decimal" value="'+(p.weight||'')+'">'+
+  '<div class="row" style="margin-top:10px"><div class="grow"><label for="ps">Current sugar reading (mg/dL)</label><input id="ps" type="number" inputmode="numeric"></div><div class="grow"><label for="pt">When</label><select id="pt">'+CELLS.map(function(c){return '<option value="'+c[0]+'">'+c[1]+'</option>'}).join('')+'</select></div></div>'+
+  '<div style="height:10px"></div><label for="pl">Fasting sugar limit (mg/dL)</label><input id="pl" type="number" value="'+S.fl+'" inputmode="numeric"><p class="mute">Set to 92 mg/dL, the fasting level used to diagnose gestational diabetes (IADPSG/ADA). Some doctors use a treatment target of under 95. Change it only if your OB tells you to.</p><p id="perr" class="mute" role="alert"></p><button id="psave">'+(first?'Start tracking':'Save profile')+'</button></div>';
+  if(S.wh&&S.wh.length){h+='<div class="card"><h2>Weight history</h2>'+S.wh.slice(-6).reverse().map(function(x){return '<div class="item"><span>'+x.date+'</span><b>'+x.kg+' kg</b></div>'}).join('')+'</div>'}
+  $('view').innerHTML=h;
+  $('psave').onclick=function(){
+    var m=parseInt($('pm').value,10),w=parseFloat($('pw').value),sv=$('ps').value===''?null:parseInt($('ps').value,10),l=parseInt($('pl').value,10),e=$('perr');
+    if(!(w>=30&&w<=200)){e.textContent='Enter your weight in kg (30 to 200).';return}
+    if(first&&sv===null){e.textContent='Enter your current sugar reading.';return}
+    if(sv!==null&&!(sv>=20&&sv<=600)){e.textContent='Sugar reading must be 20 to 600 mg/dL.';return}
+    if(!(l>=70&&l<=140)){e.textContent='Fasting limit must be between 70 and 140.';return}
+    S.fl=l;S.profile={months:m,weight:w};S.wh=(S.wh||[]).concat([{kg:w,date:today()}]);
+    if(sv!==null)S.glu.push({v:sv,type:$('pt').value,date:today(),t:Date.now()});
+    S.tab='today';save();render();window.scrollTo(0,0);
+  };
+}
+
+// Optional: paste your Cloudflare Worker address here to turn on AI photo analysis, e.g. 'https://matamis.yourname.workers.dev'
+var SCAN_URL='';
+var PHOTO=null;
+var OFF='https://world.openfoodfacts.org/api/v2/product/',QR=null;
+function scanInit(){
+  $('scan').innerHTML='<label>Scan a packaged snack or biscuit</label><div class="row"><button id="sb">Scan barcode</button><button id="sx" class="ghost" hidden>Stop</button></div><div id="rd" style="max-width:320px;margin-top:8px"></div><div class="row" style="margin-top:8px"><div class="grow"><input id="bc" inputmode="numeric" placeholder="or type the barcode numbers" aria-label="Barcode number"></div><button id="bg" class="ghost">Look up</button></div><p id="st" class="mute" role="status">Works for packaged foods. For cooked food, search the list or type the name below.</p><div id="res"></div><hr style="border:0;border-top:1px solid var(--line);margin:12px 0">';
+  plateInit();$('sb').onclick=startScan;$('sx').onclick=stopScan;$('bg').onclick=function(){lookup($('bc').value.trim())};
+}
+function shrink(f){return new Promise(function(ok,no){var im=new Image(),u=URL.createObjectURL(f);im.onload=function(){var r=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(function(b){b?ok(b):no()},'image/jpeg',0.8)};im.onerror=no;im.src=u})}
+function b64(blob){return new Promise(function(ok){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1])};r.readAsDataURL(blob)})}
+function plateInit(){
+  $('res').insertAdjacentHTML('beforebegin','<label for="pic">Photo of your meal</label><input id="pic" type="file" accept="image/*" capture="environment"><img id="prev" alt="Your meal" style="display:none;max-width:100%;max-height:220px;border-radius:10px;margin-top:8px"><div id="pq" hidden><p class="mute">Tap what’s on your plate from the list below. Pick the portion first:</p><div class="chips" id="pch"></div>'+(SCAN_URL?'<button id="an" class="ghost">Analyze with AI</button>':'')+'<p id="pst" class="mute" role="status"></p></div>');
+  $('pch').innerHTML=[['½',0.5],['1',1],['1½',1.5],['2',2]].map(function(x){return '<button data-p="'+x[1]+'">'+x[0]+' serving</button>'}).join('');
+  document.querySelectorAll('[data-p]').forEach(function(b){b.onclick=function(){$('fn').value=b.dataset.p;$('pst').textContent='Portion set to '+b.dataset.p+'. Now tap Add on each food below.'}});
+  $('pic').onchange=function(){var f=this.files[0];PHOTO=null;$('res').innerHTML='';if(!f)return;shrink(f).then(function(b){PHOTO=b;$('prev').src=URL.createObjectURL(b);$('prev').style.display='block';$('pq').hidden=false}).catch(function(){$('st').textContent='Couldn’t open that image.'})};
+  var an=$('an');if(an)an.onclick=function(){if(!PHOTO)return;an.disabled=true;$('pst').textContent='Analyzing…';$('res').innerHTML='';
+    b64(PHOTO).then(function(d){return fetch(SCAN_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({image:d,mime:'image/jpeg'})})}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){showItems(d.items||[])}).catch(function(){var t=$('pst');if(t)t.textContent='Couldn’t analyze the photo. Tap the foods from the list below instead.'}).then(function(){var b=$('an');if(b)b.disabled=false})}
+}
+function showItems(it){
+  it=it.slice(0,6);var t=$('pst');
+  if(!it.length){t.textContent='Couldn’t identify the food. Tap it from the list below.';return}
+  t.textContent='Check the carbs, then tap Add. These are estimates.';
+  $('res').innerHTML=it.map(function(x,i){var g=['low','med','high'].indexOf(x.gi)>-1?x.gi:'med',c={low:'ok',med:'warn',high:'bad'}[g];
+    return '<div class="item"><div>'+esc(x.name||'Food')+'<div class="mute">'+esc(x.serving||'')+' <span class="pill '+c+'">GI '+g+'</span>'+(x.tip?' · '+esc(x.tip):'')+'</div><label>Carbs (g)</label><input type="number" class="rc" data-i="'+i+'" value="'+(parseInt(x.carbs_g,10)||0)+'" style="width:90px"></div><button data-a="'+i+'">Add</button></div>'}).join('');
+  document.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){var x=it[b.dataset.a],c=parseInt(document.querySelector('.rc[data-i="'+b.dataset.a+'"]').value,10);if(isNaN(c))return;S.meals.push({name:String(x.name||'Food').slice(0,60),carbs:c,meal:$('fm').value,date:today(),t:Date.now()});save();S.tab='today';render()}})
+}
+function stopScan(){var q=QR;QR=null;if(q)q.stop().then(function(){q.clear()}).catch(function(){});var x=$('sx'),b=$('sb');if(x)x.hidden=true;if(b)b.hidden=false}
+function startScan(){
+  if(typeof Html5Qrcode==='undefined'){$('st').textContent='Scanner couldn’t load. Check your internet, or type the barcode numbers.';return}
+  QR=new Html5Qrcode('rd');$('sb').hidden=true;$('sx').hidden=false;$('st').textContent='Point the camera at the barcode.';
+  QR.start({facingMode:'environment'},{fps:10,qrbox:{width:260,height:140}},function(code){stopScan();lookup(code)},function(){}).catch(function(){stopScan();$('st').textContent='Camera not available. Allow camera access, or type the barcode numbers.'})
+}
+function lookup(code){
+  var st=$('st');$('res').innerHTML='';
+  if(!/^\d{6,14}$/.test(code)){st.textContent='Enter the digits under the barcode (8 to 13 numbers).';return}
+  var known=(S.codes||{})[code];if(known)return showProd(known,code);
+  st.textContent='Looking up…';
+  fetch(OFF+code+'.json?fields=product_name,brands,serving_size,nutriments').then(function(r){return r.json()}).then(function(d){
+    var p=d&&d.product;if(!p||d.status===0){st.textContent='Not in the database. Type the name and carbs below. It will be saved for next time.';return}
+    var n=p.nutriments||{},per=null,label='';
+    if(n.carbohydrates_serving!=null){per=n.carbohydrates_serving;label='Per serving '+(p.serving_size?'('+p.serving_size+')':'')}
+    else if(n.carbohydrates_100g!=null){per=n.carbohydrates_100g;label='Per 100 g. Change it to how much you ate.'}
+    if(per==null){st.textContent='No carb info for this product. Type the carbs from the label below.';return}
+    showProd({name:((p.brands?p.brands.split(',')[0]+' ':'')+(p.product_name||'Product')).slice(0,60),carbs:Math.round(per),label:label},code)
+  }).catch(function(){st.textContent='No internet or lookup failed. Type the carbs from the label below.'})
+}
+function showProd(p,code){
+  $('st').textContent='Found it. Check the carbs against the package label.';
+  $('res').innerHTML='<div class="item"><div>'+esc(p.name)+'<div class="mute">'+esc(p.label||'')+'</div><label>Carbs (g) you ate</label><input id="pc" type="number" value="'+(parseInt(p.carbs,10)||0)+'" style="width:90px"></div><button id="pa">Add</button></div>';
+  $('pa').onclick=function(){var c=parseInt($('pc').value,10);if(isNaN(c))return;S.codes=S.codes||{};S.codes[code]=p;S.meals.push({name:p.name,carbs:c,meal:$('fm').value,date:today(),t:Date.now()});save();S.tab='today';render()}
+}
+
+function vLearn(){
+  $("view").innerHTML=
+  '<div class="card"><h2>When to call your doctor</h2><ul><li>Sugar of 200 mg/dL or higher, or below 70</li><li>Extreme thirst, frequent urination, blurred vision, or vomiting</li><li>Your baby is moving less than usual</li><li>Severe headache, swelling of the face or hands, or bleeding</li></ul><p class="mute">In a Philippine emergency, call 911 or go to the nearest hospital.</p></div>'+
+  '<div class="card"><h2>Eating tips</h2><ul><li>Cut your rice portion to ½ cup and add more vegetables (ampalaya, kangkong, malunggay).</li><li>Don’t skip meals. Three meals and 2–3 snacks is a common plan.</li><li>Pair carbs with protein: egg, fish, chicken, or tofu.</li><li>Swap soft drinks, juice, and 3-in-1 coffee for water or unsweetened drinks.</li><li>Keep fruit to one small portion per meal. Papaya is safer than mango.</li><li>Don’t skip breakfast or fast for long. Eat within about an hour of waking, even something small with protein (egg, tuyo, tokwa), and keep gaps between meals and snacks to about 2–3 hours.</li><li>Not hungry in the morning or heading to work? Pack a small protein snack, like a boiled egg with half a pandesal, instead of waiting until brunch.</li><li>At parties, use a small plate and skip the kakanin and sweet desserts.</li></ul></div>'+
+  '<div class="card"><h2>How to test</h2><ul><li>Take your fasting reading as soon as you wake, before eating or drinking anything sweet. Then eat breakfast within about an hour.</li><li>Wash and dry your hands, then prick the side of your fingertip.</li><li>Log the reading right away, along with what you ate and when.</li><li>Bring your log to every prenatal check-up.</li></ul></div>'+
+  '<div class="card"><p class="mute"><b>Note:</b> This app is a logging tool and does not replace advice from your OB, endocrinologist, or dietitian. Carb values are estimates and vary with cooking and portion size. Your data stays on this device only.</p><button class="ghost" id="clr">Delete all data</button></div>';
+  var b=$("clr");b.onclick=function(){if(b.dataset.sure){S.glu=[];S.meals=[];save();render()}else{b.dataset.sure=1;b.textContent="Tap again to confirm"}};
+}
+load();FOODS=FOODS.concat(S.custom||[]);render();
+</script>
+</body>
+</html>
